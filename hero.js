@@ -11,7 +11,7 @@
   if (!hero || !cv || !cv.getContext) return;
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ctx = cv.getContext('2d');
-  const COLORS = ['#7FD1AA', '#8FD0E3', '#F5B840', '#E0654F', '#BFE6D2', '#FFFFFF'];
+  const COLORS = ['#79DCE7', '#C2B3FF', '#FFB3C8', '#FFD893', '#14A3B4', '#FFFFFF'];
   const KINDS = ['pellet', 'fragment', 'fiber', 'film', 'foam'];
   let W = 0, H = 0, dpr = 1, parts = [], raf = 0, visible = true;
   const mouse = { x: -9999, y: -9999 };
