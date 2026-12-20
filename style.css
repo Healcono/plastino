@@ -161,13 +161,14 @@ section{ padding-block:clamp(56px,8vw,96px); }
 .hero-actions{ display:flex; flex-wrap:wrap; gap:12px; margin-bottom:1.1em; }
 .hero-note{ font-size:.9rem; color:var(--green-200); margin:0; }
 
-.orbit-field{ position:absolute; inset-block:0; inset-inline-end:-6%; width:min(760px,78vw); display:flex; align-items:center; justify-content:center; opacity:.95; z-index:1; }
+.orbit-field{ position:absolute; inset-block:0; inset-inline-end:-6%; width:min(760px,78vw); display:flex; align-items:center; justify-content:center; opacity:.95; z-index:1; pointer-events:none; }
 .orbit-svg{ width:100%; height:auto; overflow:visible; }
-.orbit-ring{ fill:none; stroke:rgba(191,230,210,.35); stroke-width:1.5; stroke-dasharray:3 9; stroke-linecap:round; }
-.orbit-ring.r2{ stroke:rgba(143,208,227,.3); }
-.spin{ transform-origin:300px 300px; animation:spin 60s linear infinite; }
-.spin.s2{ animation-duration:90s; animation-direction:reverse; }
-.spin.s3{ animation-duration:130s; }
+.orbit-ring{ fill:none; stroke:rgba(191,230,210,.38); stroke-width:1.6; stroke-dasharray:5 11; stroke-linecap:round; transform-box:view-box; transform-origin:300px 300px; will-change:transform; animation:spin 48s linear infinite; }
+.orbit-ring.r2{ stroke:rgba(143,208,227,.34); stroke-dasharray:6 13; animation-duration:72s; animation-direction:reverse; }
+.orbit-ring.r3{ stroke:rgba(191,230,210,.3); stroke-dasharray:4 12; animation-duration:96s; }
+.spin{ transform-box:view-box; transform-origin:300px 300px; will-change:transform; animation:spin 48s linear infinite; }
+.spin.s2{ animation-duration:72s; animation-direction:reverse; }
+.spin.s3{ animation-duration:96s; }
 @keyframes spin{ to{ transform:rotate(360deg); } }
 .orbit-logo{ position:absolute; width:clamp(90px,16vw,150px); height:auto; border-radius:50%; box-shadow:0 0 0 10px rgba(64,164,119,.18); }
 
@@ -516,8 +517,9 @@ section{ padding-block:clamp(56px,8vw,96px); }
 .ev-legend li span:last-child{ color:var(--ink-600); font-size:.96rem; }
 .ev-legend .ev-tag{ flex:none; }
 .note{ font-size:.92rem; color:var(--ink-600); border-inline-start:4px solid var(--sun-500); padding-inline-start:12px; }
-.ref-list{ list-style:decimal; padding-inline-start:1.6em; display:grid; gap:8px; font-size:.9rem; color:var(--ink-700); line-height:1.8; }
+.ref-list{ list-style:decimal; padding-inline:1.6em; display:grid; gap:8px; font-size:.9rem; color:var(--ink-700); line-height:1.8; }
 .ref-list li::marker{ color:var(--green-700); font-weight:700; }
+.ref-list li.ref-ltr{ direction:ltr; text-align:left; unicode-bidi:isolate; }
 
 /* ---------- پرسش‌ها ---------- */
 .faq-section{ background:#fff; }
@@ -560,3 +562,56 @@ section{ padding-block:clamp(56px,8vw,96px); }
 .plot.empty.can-plant{ border-color:rgba(14,48,39,.35); }
 .plot.empty.can-plant::after{ content:"+"; position:absolute; bottom:6px; font-weight:800; color:var(--forest-900); background:rgba(255,255,255,.85); width:24px; height:24px; line-height:24px; border-radius:50%; text-align:center; }
 @media (max-width:640px){ .orbit-field{ opacity:.35; } }
+
+/* ---------- افزوده‌ها: اینفوگرافیک و آزمونک تعاملی‌تر ---------- */
+.lightbox-wrap{ position:relative; }
+.lightbox-img{ cursor:zoom-in; transition:transform .2s; }
+.lightbox-img.zoom{ cursor:zoom-out; transform:scale(1.6); transform-origin:top center; }
+.lightbox-wrap:has(.zoom){ overflow:auto; max-height:75vh; border-radius:var(--r-m); }
+.lightbox-err{ padding:28px 20px; text-align:center; background:var(--sea-100); color:var(--sea-700); border-radius:var(--r-m); line-height:2; }
+.lb-nav{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+.qz-mastery{ height:10px; border-radius:999px; background:var(--mist); overflow:hidden; margin-top:10px; }
+.qz-mastery span{ display:block; height:100%; background:linear-gradient(90deg,var(--green-500),var(--sea-500)); border-radius:inherit; transition:width .4s; }
+.qz-mastery-l{ font-size:.86rem; color:var(--ink-600); margin:.4em 0 0; }
+.qz-keys{ font-size:.82rem; color:var(--ink-500); margin-top:12px; }
+@media (hover:none){ .qz-keys{ display:none; } .option .kbd{ display:none; } }
+.mode.m-myth .mi{ background:var(--coral-700); } .mode.m-review .mi{ background:var(--sea-500); }
+.q-kind.myth{ background:var(--coral-100); color:var(--coral-700); }
+.qz-streak{ flex:none; font-weight:800; font-size:.95rem; color:var(--sun-800); background:var(--sun-100); padding:.1em .8em; border-radius:999px; animation:pwPop .35s ease; }
+@keyframes pwPop{ 0%{ transform:scale(.6); } 70%{ transform:scale(1.15); } 100%{ transform:scale(1); } }
+.qz-dots{ display:flex; gap:6px; margin:-6px 0 14px; }
+.qz-dots span{ width:22px; height:6px; border-radius:999px; background:var(--line); }
+.qz-dots span.cur{ background:var(--sea-500); }
+.qz-dots span.ok{ background:var(--green-500); }
+.qz-dots span.bad{ background:var(--coral-500); }
+.option .kbd{ font-size:.72rem; font-weight:800; color:var(--ink-500); line-height:1; }
+.option.right .kbd, .option.wrong .kbd{ display:none; }
+.options-tf{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.options-tf .option{ justify-content:center; text-align:center; font-weight:800; font-size:1.05rem; padding-block:18px; }
+.options-tf .option .mark{ display:none; }
+.options-tf .tf-true:not([disabled]):hover{ background:var(--green-100); }
+.options-tf .tf-false:not([disabled]):hover{ border-color:var(--coral-500); background:var(--coral-100); }
+.option.right{ animation:pwPop .3s ease; }
+.option.wrong{ animation:pwShake .35s ease; }
+@keyframes pwShake{ 0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-6px); } 75%{ transform:translateX(6px); } }
+.qz-summary{ list-style:none; padding:0; margin:18px auto 6px; max-width:560px; text-align:start; display:grid; gap:6px; }
+.qz-summary li{ display:flex; gap:10px; align-items:flex-start; padding:8px 12px; border-radius:12px; background:var(--mist); font-size:.92rem; line-height:1.8; }
+.qz-summary li.ok .ic-s{ color:var(--green-700); font-weight:800; }
+.qz-summary li.bad{ background:var(--coral-100); }
+.qz-summary li.bad .ic-s{ color:var(--coral-700); font-weight:800; }
+.qz-rec{ justify-content:center; margin:10px 0 4px; }
+@media (prefers-reduced-motion:reduce){ .qz-streak,.option.right,.option.wrong{ animation:none; } .lightbox-img{ transition:none; } }
+.qz-result .res-actions{ margin-top:16px; }
+
+/* ---------- هیرو زنده: ذرات میکروپلاستیک ---------- */
+.hero-particles{ position:absolute; inset:0; z-index:1; pointer-events:none; }
+.hero .orbit-field{ z-index:1; }
+.orbit-ring{ animation-duration:36s; } .orbit-ring.r2{ animation-duration:54s; } .orbit-ring.r3{ animation-duration:80s; }
+.spin{ animation-duration:36s; } .spin.s2{ animation-duration:54s; } .spin.s3{ animation-duration:80s; }
+.orbit-logo{ animation:pwBreath 6s ease-in-out infinite; }
+@keyframes pwBreath{ 50%{ box-shadow:0 0 0 18px rgba(64,164,119,.10), 0 0 40px rgba(127,209,170,.25); } }
+@media (prefers-reduced-motion:reduce){ .orbit-logo{ animation:none; } }
+.trial-box{ margin:18px 0; padding:16px 18px; border-radius:var(--r-m); background:var(--green-100); border-inline-start:6px solid var(--green-700); }
+.trial-box b{ display:block; font-size:1.05rem; color:var(--green-800); margin-bottom:.3em; }
+.trial-box p{ margin:0 0 .5em; font-size:.95rem; }
+.trial-box a{ font-size:.86rem; font-weight:700; }

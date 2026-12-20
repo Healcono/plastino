@@ -69,14 +69,28 @@
 
 <!-- ============ هیرو ============ -->
 <section class="hero" id="top">
+  <canvas class="hero-particles" aria-hidden="true"></canvas>
   <div class="orbit-field" aria-hidden="true">
     <svg viewBox="0 0 600 600" class="orbit-svg">
       <circle cx="300" cy="300" r="120" class="orbit-ring r1"/>
       <circle cx="300" cy="300" r="190" class="orbit-ring r2"/>
       <circle cx="300" cy="300" r="260" class="orbit-ring r3"/>
-      <g class="spin s1"><circle cx="420" cy="300" r="7" fill="#7FD1AA"/><circle cx="180" cy="300" r="4" fill="#F5B840"/></g>
-      <g class="spin s2"><circle cx="300" cy="110" r="5" fill="#8FD0E3"/><circle cx="300" cy="490" r="8" fill="#40A477"/><circle cx="470" cy="360" r="3.5" fill="#fff"/></g>
-      <g class="spin s3"><circle cx="560" cy="300" r="6" fill="#F5B840"/><circle cx="40" cy="300" r="5" fill="#7FD1AA"/><circle cx="300" cy="40" r="3" fill="#fff"/><circle cx="130" cy="460" r="4.5" fill="#8FD0E3"/></g>
+      <!-- روی هر مدار، شکل‌های رایج میکروپلاستیک: پلت، قطعه، الیاف، فیلم، فوم -->
+      <g class="spin s1">
+        <g class="mp" transform="translate(420 300)"><circle r="8" fill="#7FD1AA"/><circle cx="-2.5" cy="-2.5" r="2.4" fill="#fff" opacity=".6"/></g>
+        <g class="mp" transform="translate(180 300)"><path d="M-6-4 4-7 7 2 0 7-7 3z" fill="#F5B840"/></g>
+      </g>
+      <g class="spin s2">
+        <g class="mp" transform="translate(300 110)"><path d="M-12 2q4-8 8-1t8-2 8 3" fill="none" stroke="#8FD0E3" stroke-width="2.2" stroke-linecap="round"/></g>
+        <g class="mp" transform="translate(300 490)"><path d="M-9-5 7-8 10 4-3 9-10 3z" fill="#BFE6D2" fill-opacity=".45" stroke="#BFE6D2" stroke-width="1.2"/></g>
+        <g class="mp" transform="translate(464.5 205)"><circle cx="-3" r="3.6" fill="#fff"/><circle cx="3" r="3.6" fill="#fff"/><circle cy="-3" r="3.6" fill="#fff"/><circle cy="3" r="3.6" fill="#fff"/></g>
+      </g>
+      <g class="spin s3">
+        <g class="mp" transform="translate(560 300)"><path d="M-5-5 6-3 4 6-6 4z" fill="#E0654F"/></g>
+        <g class="mp" transform="translate(40 300)"><circle r="6" fill="#7FD1AA"/></g>
+        <g class="mp" transform="translate(300 40)"><path d="M-10 0q3-6 6 0t6 0 6-1" fill="none" stroke="#F5B840" stroke-width="2" stroke-linecap="round"/></g>
+        <g class="mp" transform="translate(116.2 483.8)"><circle r="5" fill="#8FD0E3"/><circle cx="-1.5" cy="-1.5" r="1.5" fill="#fff" opacity=".6"/></g>
+      </g>
     </svg>
     <img class="orbit-logo" src="logo-plastiwise.png" alt="" width="150" height="150">
   </div>
@@ -246,6 +260,11 @@
         <li><span class="ev-tag ev-moderate">پشتوانهٔ متوسط</span><span>پژوهش‌های محدود یا غیرمستقیم از آن حمایت می‌کنند.</span></li>
         <li><span class="ev-tag ev-precaution">اقدام احتیاطی</span><span>منطقی و کم‌هزینه است، اما شواهد مستقیم کافی هنوز نیست.</span></li>
       </ul>
+      <div class="trial-box">
+        <b>پلاستی‌وایز آزموده شده است</b>
+        <p>در یک کارآزمایی بالینی تصادفی‌شده با زنان ایرانی، استفاده از اپلیکیشن پلاستی‌وایز دانش و عملکرد آن‌ها دربارهٔ میکروپلاستیک و سلامت را به‌طور معنادار بهتر کرد و این اثر تا ۸ هفته پایدار ماند.</p>
+        <a href="https://doi.org/10.1186/s12889-025-23019-1" target="_blank" rel="noopener noreferrer"><bdi dir="ltr">Seifi, Zarei, Ahmadi (2025). BMC Public Health, 25, 1762</bdi></a>
+      </div>
       <p class="note">شاخص ارزیابی یک ابزار آموزشی است. وزن محورها برآوردی و آموزشی‌اند و جایگزین سنجش پزشکی یا آزمایشگاهی نیستند.</p>
     </div>
     <div>
@@ -324,5 +343,6 @@
 
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="hero.js" defer></script>
 </body>
 </html>

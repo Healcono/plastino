@@ -37,6 +37,8 @@
       seeds: 1, drops: 1, stars: 0,   // هدیهٔ شروع
       plots: new Array(PLOT_COUNT).fill(0),
       correct: {},         // questionId -> true (برای بذر)
+      wrong: {},           // questionId -> true (برای «مرور اشتباه‌ها»)
+      bestStreak: 0, myth: false,
       best: 0, kave: false, rounds: 0,
       badges: {}
     };
@@ -79,7 +81,19 @@
   ];
   const itemById = (id) => ITEMS.find((i) => i.id === id);
   const dispTitle = (it) => (it.type === 'pod' ? 'پادکست پلاستی‌وایز، ' + it.title : it.title);
-  const upload = (file, thumb) => encodeURI(UPLOAD_BASE + (thumb ? 'thumbs/' : '') + file);
+  /* نشانی تصویر: اگر در data.js نشانی کامل (https://...) یا مسیر محلی (img/...) آمده باشد،
+     همان استفاده می‌شود؛ فقط نام فایل خالی به UPLOAD_BASE چسبانده می‌شود.
+     (اشکال قبلی: نشانی کامل هم به UPLOAD_BASE + thumbs/ چسبانده می‌شد و تصویر باز نمی‌شد.) */
+  const isFullUrl = (f) => /^(https?:)?\/\//i.test(f) || /^(\.?\/|img\/|infographics\/)/i.test(f);
+  const safeURI = (u) => { try { return encodeURI(decodeURI(u)); } catch (e) { return encodeURI(u); } };
+  const upload = (file, thumb) => isFullUrl(file) ? safeURI(file) : safeURI(UPLOAD_BASE + (thumb ? 'thumbs/' : '') + file);
+  /* اگر تصویر کوچک نبود، تصویر اصلی را امتحان کن؛ اگر آن هم نبود، پیام بده. */
+  window.__pwImgFail = function (img) {
+    const full = img.getAttribute('data-full');
+    if (full && img.getAttribute('src') !== full) { img.setAttribute('src', full); return; }
+    const box = img.closest('.thumb');
+    if (box) { box.classList.add('noimg'); img.replaceWith(document.createTextNode('تصویر بارگذاری نشد')); }
+  };
 
   /* ---------------------------------------------------------------
      نشان‌ها، سطح، شمارنده‌ها
@@ -93,6 +107,8 @@
     { id: 'multi',   n: 'چندرسانه‌ای',  d: 'از سه قالب مختلف محتوا استفاده کردید.', ic: 'headphones',
       test: () => new Set(Object.keys(state.done).filter((k) => state.done[k]).map((k) => (itemById(k) || {}).type)).size >= 3 },
     { id: 'star3',   n: 'دور سه‌ستاره', d: 'یک دور آزمونک را بدون خطا تمام کردید.', ic: 'star', test: () => state.best >= 3 },
+    { id: 'myth',    n: 'باورشکن',      d: 'یک دور «باور یا واقعیت؟» را تمام کردید.', ic: 'check', test: () => !!state.myth },
+    { id: 'streak5', n: 'زنجیرهٔ پنج‌تایی', d: 'پنج پاسخ درست پشت سر هم دادید.', ic: 'star', test: () => (state.bestStreak || 0) >= 5 },
     { id: 'kave',    n: 'همراه کاوه',   d: 'ماجرای کاوه را تا پایان رفتید.', ic: 'doc', test: () => !!state.kave },
     { id: 'forest',  n: 'جنگل‌بان',     d: 'شش درخت کامل دارید.', ic: 'tree', test: () => treeCount() >= 6 }
   ];
@@ -150,7 +166,7 @@
   const modalBody = $('#modalBody');
   let lastFocus = null;
   function openModal(html, wide) {
-    lastFocus = document.activeElement;
+    if (modal.hidden) lastFocus = document.activeElement;
     modalBody.innerHTML = html;
     modalBox.classList.toggle('wide', !!wide);
     modal.hidden = false;
@@ -486,7 +502,7 @@
     const recCls = rec.has(it.id) ? ' rec' : '';
     let top = '';
     if (it.type === 'info') {
-      top = `<div class="thumb"><img src="${upload(it.file, true)}" alt="اینفوگرافیک: ${it.title}" loading="lazy" width="300" height="375" onerror="this.closest('.thumb').classList.add('noimg');this.replaceWith(document.createTextNode('تصویر بارگذاری نشد'))"></div>`;
+      top = `<div class="thumb"><img src="${upload(it.file, true)}" data-full="${upload(it.file, false)}" alt="اینفوگرافیک: ${it.title}" loading="lazy" referrerpolicy="no-referrer" width="300" height="375" onerror="__pwImgFail(this)"></div>`;
     } else if (it.type === 'vid') {
       top = `<div class="cover ${coverClass(it)}"><span class="big">${icon('play')}</span><span class="tag">${it.dur}</span></div>`;
     } else if (it.type === 'pod') {
@@ -609,23 +625,42 @@
 
   function openInfographic(it) {
     const full = upload(it.file, false);
+    const idx = INFOGRAPHICS.findIndex((x) => x.id === it.id);
+    const prev = INFOGRAPHICS[(idx - 1 + INFOGRAPHICS.length) % INFOGRAPHICS.length];
+    const next = INFOGRAPHICS[(idx + 1) % INFOGRAPHICS.length];
     openModal(`
       <h3 id="modalTitle">${it.title}</h3>
-      <p class="meta">${it.sub}</p>
-      <img class="lightbox-img" src="${full}" alt="اینفوگرافیک: ${it.title}">
-      <div class="modal-actions" style="margin-top:16px">
+      <p class="meta">${it.sub} | ${fa(idx + 1)} از ${fa(INFOGRAPHICS.length)}</p>
+      <div class="modal-actions lb-nav" style="margin:4px 0 14px">
+        <button class="btn btn-ghost" type="button" id="lbPrev" aria-label="اینفوگرافیک قبلی: ${prev.title}">${icon('prev')} قبلی</button>
         ${doneButtonHTML(it.id)}
         <a class="btn btn-ghost" href="${full}" target="_blank" rel="noopener noreferrer">${icon('external')} باز کردن تصویر اصلی</a>
+        <button class="btn btn-ghost" type="button" id="lbNext" aria-label="اینفوگرافیک بعدی: ${next.title}">بعدی ${icon('next')}</button>
+      </div>
+      <div class="lightbox-wrap">
+        <img class="lightbox-img" id="lbImg" src="${full}" alt="اینفوگرافیک: ${it.title}" referrerpolicy="no-referrer">
+        <p class="lightbox-err" id="lbErr" hidden>این تصویر از میزبان فعلی بارگذاری نشد. با دکمهٔ «باز کردن تصویر اصلی» آن را در زبانهٔ جدید امتحان کنید، یا فایل تصویر را در پوشهٔ infographics پروژه قرار دهید.</p>
       </div>`, true);
+    const img = $('#lbImg');
+    img.addEventListener('error', () => { img.hidden = true; $('#lbErr').hidden = false; });
+    img.addEventListener('click', () => img.classList.toggle('zoom'));
+    $('#lbPrev').addEventListener('click', () => openInfographic({ ...prev, type: 'info' }));
+    $('#lbNext').addEventListener('click', () => openInfographic({ ...next, type: 'info' }));
     bindModalDone();
   }
+  document.addEventListener('keydown', (e) => {
+    if (modal.hidden || !$('#lbImg')) return;
+    /* در صفحهٔ راست‌به‌چپ، فلش چپ یعنی «بعدی» */
+    if (e.key === 'ArrowLeft') $('#lbNext').click();
+    else if (e.key === 'ArrowRight') $('#lbPrev').click();
+  });
 
   function openArticle(it) {
     openModal(`
       <h3 id="modalTitle">${it.title}</h3>
       <p class="meta">${it.sub} | زمان مطالعه: ${fa(it.mins)} دقیقه</p>
       <div class="article-body">${it.body.map((p) => `<p>${p}</p>`).join('')}</div>
-      <div class="article-src"><b>منابع این متن</b><ul>${it.src.map((s) => `<li>${s}</li>`).join('')}</ul></div>
+      <div class="article-src"><b>منابع این متن</b><ul>${it.src.map((s) => `<li>${!/[\u0600-\u06FF]/.test(s) ? `<bdi dir="ltr">${s}</bdi>` : s}</li>`).join('')}</ul></div>
       <div class="modal-actions" style="margin-top:18px">${doneButtonHTML(it.id)}</div>`);
     bindModalDone();
   }
@@ -719,54 +754,92 @@
 
   /* ---------------------------------------------------------------
      ۵) آزمونک
+     حالت‌ها: دور سریع، ماجرای کاوه، بر اساس برنامهٔ من، باور یا واقعیت؟، مرور اشتباه‌ها
      --------------------------------------------------------------- */
   const quizPanel = $('#quizPanel');
-  let quiz = null; // { mode, list, i, right, seeds, answered, order }
+  let quiz = null; // { mode, list, i, right, seeds, answered, order, streak, log }
   let quizView = 'idle'; // idle | running | result
+  const MYTH_LIST = (typeof MYTHS !== 'undefined' && Array.isArray(MYTHS)) ? MYTHS : [];
+  /* پرسش‌های «باور یا واقعیت» به همان شکل پرسش چهارگزینه‌ای درمی‌آیند تا یک موتور برای همه کار کند */
+  const MYTH_Q = MYTH_LIST.map((m) => ({
+    id: m.id, kind: 'myth', topic: m.topic, review: m.review, q: m.t,
+    o: ['واقعیت است', 'باور نادرست است'], a: m.v ? 0 : 1, fixed: true, e: m.e, src: m.src
+  }));
+  const ALL_Q = QUIZ.concat(MYTH_Q);
+  const qById = (id) => ALL_Q.find((q) => q.id === id);
+  const wrongIds = () => Object.keys(state.wrong || {}).filter((id) => state.wrong[id] && qById(id));
+  const KIND_LABEL = { knowledge: 'پرسش علمی', scenario: 'ماجرای کاوه', myth: 'باور یا واقعیت؟' };
 
   function renderQuizIdleStats() { if (quizView === 'idle') renderQuizIdle(); }
 
   function renderQuizIdle() {
     quizView = 'idle';
-    const knowTotal = QUIZ.length;
-    const rightCount = Object.keys(state.correct).length;
+    const knowTotal = ALL_Q.length;
+    const rightCount = Object.keys(state.correct).filter((id) => qById(id)).length;
     const hasPlan = !!state.assess.result;
+    const wrongN = wrongIds().length;
+    const pct = Math.round((rightCount / knowTotal) * 100);
     quizPanel.innerHTML = `
       <h3>آزمونک</h3>
       <p class="sub">${fa(rightCount)} از ${fa(knowTotal)} پرسش را تاکنون درست پاسخ داده‌اید. هر پاسخ درست برای بار اول یک بذر می‌دهد و هر دور کامل یک قطرهٔ آب و تا سه ستاره.</p>
+      <div class="qz-mastery" aria-hidden="true"><span style="width:${pct}%"></span></div>
+      <p class="qz-mastery-l">تسلط شما: ${fa(pct)}٪${state.bestStreak ? ` | بهترین زنجیرهٔ پاسخ درست: ${fa(state.bestStreak)}` : ''}</p>
       <div class="mode-list">
         <button class="mode" type="button" data-mode="quick"><span class="mi">${icon('star')}</span><span><b>دور سریع</b><span class="d">پنج پرسش از موضوع‌های مختلف، با اولویت پرسش‌هایی که هنوز درست پاسخ نداده‌اید.</span></span></button>
+        ${MYTH_Q.length ? `<button class="mode m-myth" type="button" data-mode="myth"><span class="mi">${icon('check')}</span><span><b>باور یا واقعیت؟</b><span class="d">شش جملهٔ رایج دربارهٔ پلاستیک؛ تند تصمیم بگیرید: واقعیت است یا باور نادرست؟</span></span></button>` : ''}
         <button class="mode m-kave" type="button" data-mode="kave"><span class="mi">${icon('doc')}</span><span><b>ماجرای کاوه</b><span class="d">کاوه یک کارمند ۳۵ ساله است. در یک روز معمولی همراهش شوید و تصمیم بگیرید.</span></span></button>
         <button class="mode m-plan" type="button" data-mode="plan" ${hasPlan ? '' : 'disabled'}><span class="mi">${icon('tree')}</span><span><b>بر اساس برنامهٔ من</b><span class="d">${hasPlan ? 'پرسش‌هایی از محورهای اولویت شما.' : 'ابتدا ارزیابی را کامل کنید تا این دور باز شود.'}</span></span></button>
-      </div>`;
+        <button class="mode m-review" type="button" data-mode="review" ${wrongN ? '' : 'disabled'}><span class="mi">${icon('search')}</span><span><b>مرور اشتباه‌ها</b><span class="d">${wrongN ? `${fa(wrongN)} پرسشی که قبلاً اشتباه پاسخ دادید؛ این بار درستش کنید.` : 'هنوز پرسشی را اشتباه نزده‌اید. هر اشتباه اینجا جمع می‌شود.'}</span></span></button>
+      </div>
+      <p class="qz-keys">راهنما: با کلیدهای ۱ تا ۴ گزینه را انتخاب کنید و با Enter به پرسش بعدی بروید.</p>`;
     $$('.mode', quizPanel).forEach((b) => b.addEventListener('click', () => startQuiz(b.dataset.mode)));
+  }
+
+  /* انتخاب پرسش‌ها؛ از هر موضوع حداکثر یکی تا دور متنوع باشد، با اولویت پرسش‌های پاسخ‌داده‌نشده */
+  function diversePick(pool, n) {
+    const unseen = (q) => !state.correct[q.id];
+    const sorted = shuffle(pool.filter(unseen)).concat(shuffle(pool.filter((q) => !unseen(q))));
+    const out = []; const used = new Set();
+    sorted.forEach((q) => { if (out.length < n && !used.has(q.topic)) { out.push(q); used.add(q.topic); } });
+    sorted.forEach((q) => { if (out.length < n && !out.includes(q)) out.push(q); });
+    return out;
   }
 
   function pickQuestions(mode) {
     if (mode === 'kave') return QUIZ.filter((q) => q.kind === 'scenario');
-    const unseen = (q) => !state.correct[q.id];
+    if (mode === 'myth') return diversePick(MYTH_Q, 6);
+    if (mode === 'review') return shuffle(wrongIds().map(qById)).slice(0, 6);
     if (mode === 'plan' && state.assess.result) {
       const r = state.assess.result;
       const tops = Object.entries(r.dims).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([d]) => d);
-      const inTop = shuffle(QUIZ.filter((q) => tops.includes(q.topic)));
+      const unseen = (q) => !state.correct[q.id];
+      const inTop = shuffle(ALL_Q.filter((q) => tops.includes(q.topic)));
       const rest = shuffle(QUIZ.filter((q) => !tops.includes(q.topic)));
       return inTop.sort((a, b) => unseen(b) - unseen(a)).concat(rest).slice(0, 5);
     }
-    const a = shuffle(QUIZ.filter(unseen)); const b = shuffle(QUIZ.filter((q) => !unseen(q)));
-    return a.concat(b).slice(0, 5);
+    return diversePick(QUIZ.filter((q) => q.kind === 'knowledge').concat(shuffle(MYTH_Q).slice(0, 1)), 5);
   }
 
   function startQuiz(mode) {
-    quiz = { mode, list: pickQuestions(mode), i: 0, right: 0, seeds: 0, answered: false, order: [] };
+    const list = pickQuestions(mode);
+    if (!list.length) { renderQuizIdle(); return; }
+    quiz = { mode, list, i: 0, right: 0, seeds: 0, answered: false, order: [], streak: 0, log: [] };
     quizView = 'running';
     renderQuizQuestion();
     quizPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  function dotsHTML() {
+    return `<div class="qz-dots" aria-hidden="true">${quiz.list.map((_, i) => {
+      const l = quiz.log[i]; const cls = l ? (l.ok ? 'ok' : 'bad') : (i === quiz.i ? 'cur' : '');
+      return `<span class="${cls}"></span>`;
+    }).join('')}</div>`;
+  }
+
   function renderQuizQuestion() {
     const q = quiz.list[quiz.i];
     quiz.answered = false;
-    quiz.order = shuffle(q.o.map((_, i) => i));
+    quiz.order = q.fixed ? q.o.map((_, i) => i) : shuffle(q.o.map((_, i) => i));
     const total = quiz.list.length;
     quizPanel.innerHTML = `
       <div class="qz-top">
@@ -774,43 +847,72 @@
           <div class="progress-track"><div class="progress-fill" style="width:${((quiz.i + 1) / total) * 100}%"></div></div>
           <span class="progress-label">${fa(quiz.i + 1)} از ${fa(total)}</span>
         </div>
+        ${quiz.streak >= 2 ? `<span class="qz-streak" title="پاسخ درست پشت سر هم">🔥 ${fa(quiz.streak)}</span>` : ''}
         <button class="exit" type="button" id="qzExit">خروج</button>
       </div>
-      <span class="q-kind ${q.kind === 'scenario' ? 'scn' : ''}">${q.kind === 'scenario' ? 'ماجرای کاوه' : 'پرسش علمی'}</span>
-      <p class="qz-q" id="qzQ">${q.q}</p>
-      <div class="options" role="radiogroup" aria-labelledby="qzQ">
-        ${quiz.order.map((oi) => `<button type="button" class="option" data-oi="${oi}" role="radio" aria-checked="false"><span class="mark"></span><span>${q.o[oi]}</span></button>`).join('')}
+      ${dotsHTML()}
+      <span class="q-kind ${q.kind === 'scenario' ? 'scn' : q.kind === 'myth' ? 'myth' : ''}">${KIND_LABEL[q.kind] || 'پرسش'}</span>
+      <p class="qz-q" id="qzQ">${q.kind === 'myth' ? `«${q.q}»` : q.q}</p>
+      <div class="options ${q.fixed ? 'options-tf' : ''}" role="radiogroup" aria-labelledby="qzQ">
+        ${quiz.order.map((oi, k) => `<button type="button" class="option${q.fixed ? (oi === 0 ? ' tf-true' : ' tf-false') : ''}" data-oi="${oi}" role="radio" aria-checked="false"><span class="mark">${q.fixed ? '' : `<span class="kbd">${fa(k + 1)}</span>`}</span><span>${q.o[oi]}</span></button>`).join('')}
       </div>
       <div id="qzFeedback"></div>`;
     $$('.option', quizPanel).forEach((b) => b.addEventListener('click', () => answerQuiz(Number(b.dataset.oi))));
     $('#qzExit').addEventListener('click', () => { quiz = null; renderQuizIdle(); });
   }
 
+  /* میان‌بر صفحه‌کلید: ۱ تا ۴ (فارسی یا انگلیسی) و Enter */
+  document.addEventListener('keydown', (e) => {
+    if (quizView !== 'running' || !quiz || !modal.hidden) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const map = { '1': 0, '2': 1, '3': 2, '4': 3, '۱': 0, '۲': 1, '۳': 2, '۴': 3 };
+    if (!quiz.answered && e.key in map) {
+      const btn = $$('.option', quizPanel)[map[e.key]];
+      if (btn) { e.preventDefault(); btn.click(); }
+    } else if (quiz.answered && e.key === 'Enter' && document.activeElement !== $('#qzNext')) {
+      const n = $('#qzNext'); if (n) { e.preventDefault(); n.click(); }
+    }
+  });
+
   function answerQuiz(oi) {
     if (quiz.answered) return;
     quiz.answered = true;
     const q = quiz.list[quiz.i];
     const ok = oi === q.a;
+    if (!state.wrong) state.wrong = {};
     let gain = '';
     if (ok) {
-      quiz.right++;
+      quiz.right++; quiz.streak++;
+      if (quiz.streak > (state.bestStreak || 0)) state.bestStreak = quiz.streak;
+      const wasWrong = !!state.wrong[q.id];
+      delete state.wrong[q.id];
       if (!state.correct[q.id]) { state.correct[q.id] = true; state.seeds++; quiz.seeds++; gain = `<span class="gain">${icon('seed')} یک بذر گرفتید</span>`; }
-      else gain = `<span class="gain">پاسخ درست؛ بذر این پرسش را قبلاً گرفته بودید.</span>`;
+      else gain = `<span class="gain">${wasWrong ? 'آفرین! این بار درست جواب دادید.' : 'پاسخ درست؛ بذر این پرسش را قبلاً گرفته بودید.'}</span>`;
+      if (quiz.streak === 3 || quiz.streak === 5) toast(`${fa(quiz.streak)} پاسخ درست پشت سر هم!`, { icon: 'star' });
+    } else {
+      quiz.streak = 0;
+      state.wrong[q.id] = true;
     }
+    quiz.log[quiz.i] = { id: q.id, ok };
     $$('.option', quizPanel).forEach((b) => {
       const i = Number(b.dataset.oi); b.disabled = true;
-      if (i === q.a) b.classList.add('right');
-      else if (i === oi) b.classList.add('wrong');
+      if (i === q.a) { b.classList.add('right'); b.setAttribute('aria-checked', i === oi ? 'true' : 'false'); }
+      else if (i === oi) { b.classList.add('wrong'); b.setAttribute('aria-checked', 'true'); }
     });
-    const review = !ok && q.review ? q.review.filter(itemById) : [];
+    const dots = $('.qz-dots', quizPanel); if (dots) dots.outerHTML = dotsHTML();
+    const review = q.review ? q.review.filter(itemById) : [];
     const last = quiz.i === quiz.list.length - 1;
+    const head = q.kind === 'myth'
+      ? (ok ? 'درست تشخیص دادید.' : 'این بار نه.') + ` این جمله ${q.a === 0 ? 'یک واقعیت است' : 'یک باور نادرست است'}.`
+      : (ok ? 'درست است.' : 'پاسخ درست این بود.');
     $('#qzFeedback').innerHTML = `
       <div class="explain ${ok ? '' : 'bad'}" tabindex="-1" id="qzExplain">
-        <h4>${ok ? 'درست است.' : 'پاسخ درست این بود.'}</h4>
+        <h4>${head}</h4>
         <p>${q.e}</p>
         <p class="src">منبع: ${q.src}</p>
         ${gain}
-        ${review.length ? `<div class="review-links"><span style="font-size:.88rem;color:var(--ink-600)">برای مرور:</span>${review.map((id) => `<button type="button" data-review="${id}">${TYPE_META[itemById(id).type].label}: ${itemById(id).type === 'pod' ? 'پادکست ' + itemById(id).title : itemById(id).title}</button>`).join('')}</div>` : ''}
+        ${review.length ? `<div class="review-links"><span style="font-size:.88rem;color:var(--ink-600)">${ok ? 'بیشتر بدانید:' : 'برای مرور:'}</span>${review.map((id) => `<button type="button" data-review="${id}">${TYPE_META[itemById(id).type].label}: ${itemById(id).type === 'pod' ? 'پادکست ' + itemById(id).title : itemById(id).title}</button>`).join('')}</div>` : ''}
       </div>
       <div class="q-nav"><span></span><button class="btn btn-primary" type="button" id="qzNext">${last ? 'پایان دور' : 'پرسش بعدی'}</button></div>`;
     $$('[data-review]', quizPanel).forEach((b) => b.addEventListener('click', () => openItem(b.dataset.review)));
@@ -825,9 +927,12 @@
     state.stars += earned; state.drops += 1; state.rounds++;
     if (earned > state.best) state.best = earned;
     if (quiz.mode === 'kave') state.kave = true;
+    if (quiz.mode === 'myth') state.myth = true;
     commit();
     quizView = 'result';
     const msg = pct === 100 ? 'عالی بود! بدون خطا.' : pct >= 60 ? 'خوب بود. چند مورد را مرور کنید.' : 'مشکلی نیست. پاسخ‌ها را بخوانید و دوباره امتحان کنید.';
+    const misses = quiz.log.filter((l) => l && !l.ok).map((l) => qById(l.id));
+    const recIds = [...new Set(misses.flatMap((q) => (q.review || []).filter(itemById)))].slice(0, 3);
     quizPanel.innerHTML = `
       <div class="qz-result">
         <h3>${msg}</h3>
@@ -838,20 +943,34 @@
           <span>${icon('drop')} ۱ قطرهٔ آب</span>
           <span>${icon('star')} ${fa(earned)} ستاره</span>
         </div>
+        <ol class="qz-summary">${quiz.log.map((l) => { const q = qById(l.id); return `<li class="${l.ok ? 'ok' : 'bad'}"><span class="ic-s">${l.ok ? '✓' : '✗'}</span><span>${q.q.length > 90 ? q.q.slice(0, 88) + '…' : q.q}</span></li>`; }).join('')}</ol>
+        ${recIds.length ? `<div class="review-links qz-rec"><span style="font-size:.88rem;color:var(--ink-600)">پیشنهاد برای مرور:</span>${recIds.map((id) => `<button type="button" data-review="${id}">${TYPE_META[itemById(id).type].label}: ${itemById(id).type === 'pod' ? 'پادکست ' + itemById(id).title : itemById(id).title}</button>`).join('')}</div>` : ''}
         <div class="res-actions">
           <a class="btn btn-sun" href="#gardenScene" id="toGarden">برو به باغ</a>
+          ${misses.length ? `<button class="btn btn-primary" type="button" id="retryWrong">دوباره امتحان اشتباه‌ها</button>` : ''}
           <button class="btn btn-ghost" type="button" id="againQuiz">دور تازه</button>
         </div>
       </div>`;
     quiz = null;
+    $$('[data-review]', quizPanel).forEach((b) => b.addEventListener('click', () => openItem(b.dataset.review)));
     $('#againQuiz').addEventListener('click', renderQuizIdle);
+    const rw = $('#retryWrong');
+    if (rw) rw.addEventListener('click', () => {
+      quiz = { mode: 'review', list: shuffle(misses), i: 0, right: 0, seeds: 0, answered: false, order: [], streak: 0, log: [] };
+      quizView = 'running'; renderQuizQuestion();
+    });
     $('#toGarden').addEventListener('click', (e) => { e.preventDefault(); $('#gardenScene').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   }
 
   /* ---------------------------------------------------------------
      منابع، منو، راه‌اندازی
      --------------------------------------------------------------- */
-  function renderRefs() { $('#refList').innerHTML = REFERENCES.map((r) => `<li>${r.t}</li>`).join(''); }
+  function renderRefs() {
+    $('#refList').innerHTML = REFERENCES.map((r) => {
+      const isEn = !/[\u0600-\u06FF]/.test(r.t);
+      return isEn ? `<li class="ref-ltr" dir="ltr">${r.t}</li>` : `<li>${r.t}</li>`;
+    }).join('');
+  }
 
   const menuBtn = $('#menuBtn'); const nav = $('#mainNav');
   menuBtn.addEventListener('click', () => { const o = nav.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', String(o)); });
