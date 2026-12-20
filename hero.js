@@ -72,7 +72,26 @@
   hero.addEventListener('pointerleave', () => { mouse.x = mouse.y = -9999; });
   window.addEventListener('resize', () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 150); });
   resize();
-  if (reduce) return; /* حرکت کم: فقط تصویر ثابت ذرات */
+
+  /* چرخش مدارها با جاوااسکریپت (روی همهٔ مرورگرها، از جمله سافاری، کار می‌کند).
+     اگر کاربر «کاهش حرکت» را روشن کرده باشد، چرخش خیلی آهسته‌تر ولی همچنان زنده است. */
+  const orbitEls = Array.from(document.querySelectorAll('.orbit-svg .spin, .orbit-svg .orbit-ring'));
+  const PERIOD = { s1: 36, s2: -54, s3: 80, r1: 36, r2: -54, r3: 80 };
+  orbitEls.forEach((el) => { el.style.animation = 'none'; });
+  const slow = reduce ? 4 : 1;
+  const t0 = performance.now();
+  function orbitTick(now) {
+    const t = (now - t0) / 1000;
+    orbitEls.forEach((el) => {
+      const key = ['s1', 's2', 's3', 'r1', 'r2', 'r3'].find((k) => el.classList.contains(k)) || 's1';
+      const ang = (t / (PERIOD[key] * slow)) * 360;
+      el.setAttribute('transform', `rotate(${ang.toFixed(2)} 300 300)`);
+    });
+    requestAnimationFrame(orbitTick);
+  }
+  if (orbitEls.length) requestAnimationFrame(orbitTick);
+
+  if (reduce) return; /* حرکت کم: ذرات ثابت می‌مانند */
   if ('IntersectionObserver' in window) {
     new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop); }).observe(hero);
   }
