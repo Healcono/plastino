@@ -508,7 +508,7 @@
     } else if (it.type === 'pod') {
       top = `<div class="cover ${coverClass(it)}"><span class="ep">${it.title}</span><span class="big">${icon('headphones')}</span></div>`;
     } else {
-      top = `<div class="art-top"><span class="art-ic">${icon('doc')}</span></div>`;
+      top = `<div class="art-top"><img src="pics/${it.id}.jpg" alt="" loading="lazy" width="800" height="500"></div>`;
     }
     const title = it.title;
     const sub = it.sub;
@@ -659,6 +659,7 @@
     openModal(`
       <h3 id="modalTitle">${it.title}</h3>
       <p class="meta">${it.sub} | زمان مطالعه: ${fa(it.mins)} دقیقه</p>
+      <img class="article-pic" src="pics/${it.id}.jpg" alt="" width="800" height="500">
       <div class="article-body">${it.body.map((p) => `<p>${p}</p>`).join('')}</div>
       <div class="article-src"><b>منابع این متن</b><ul>${it.src.map((s) => `<li>${!/[\u0600-\u06FF]/.test(s) ? `<bdi dir="ltr">${s}</bdi>` : s}</li>`).join('')}</ul></div>
       <div class="modal-actions" style="margin-top:18px">${doneButtonHTML(it.id)}</div>`);
